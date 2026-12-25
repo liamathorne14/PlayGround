@@ -15,5 +15,85 @@
 </main><aside class="sidepanel"><h2>SEASON 12</h2><div class="sub">The Frostbound Crown · 12 days left</div><div class="season"><div class="season-label">SEASON PROGRESS</div><div class="season-title">Path of the Champion</div><div class="progress"><i></i></div><div class="progressrow"><span>Tier 18</span><span>620 / 1,000 XP</span></div></div><div class="quest"><div class="questicon">⚔️</div><div><b>Win 2 battles</b><small>Daily quest · 1 / 2</small></div><div class="reward">+80 XP</div></div><div class="quest"><div class="questicon">🃏</div><div><b>Play 12 cards</b><small>Daily quest · 7 / 12</small></div><div class="reward">+50 XP</div></div><div class="quest"><div class="questicon">👑</div><div><b>Claim your crown</b><small>Season milestone</small></div><div class="reward">🎁</div></div><div class="logtitle">BATTLE FEED</div><div class="feed" id="feed"><div>Match found — opponent: FrostByte</div><div>Your towers are ready, commander</div><div>Tip: deploy tanks in front of ranged units</div></div></aside></div><footer class="foot"><span>ROYAL RIVALS · SEASON 12</span><span>Friendly battle · Arena 7</span></footer></div>
 <div class="adminveil" id="admin"><section class="adminbox"><div class="adminhead"><div><h2>✦ OVERPOWERED ADMIN</h2><p>Sandbox controls · for science, obviously.</p></div><button class="close" id="closeAdmin" aria-label="Close">✕</button></div><div class="adminlist"><button class="adminaction" data-action="elixir"><span><b>♾ Infinite elixir</b><small>Never run out of deployment energy</small></span><span class="toggle" id="infLabel">OFF</span></button><button class="adminaction" data-action="freeze"><span><b>❄ Freeze opponents</b><small>Enemy units stop in their tracks</small></span><span class="toggle" id="freezeLabel">OFF</span></button><button class="adminaction" data-action="giant"><span><b>☄ Spawn mega knight</b><small>Drop a ridiculously strong unit</small></span><span class="toggle">SPAWN</span></button><button class="adminaction" data-action="win"><span><b>👑 Instant victory</b><small>End this battle with 3 crowns</small></span><span class="toggle">GO</span></button><button class="adminaction" data-action="reset"><span><b>↻ Reset battle</b><small>Restore towers, elixir &amp; arena</small></span><span class="toggle">RESET</span></button></div></section></div><div class="toast" id="toast"></div>
 <script>
-(()=>{const $=s=>document.querySelector(s), arena=$('#arena'), units=$('#units'), feed=$('#feed');let selected=null,elixir=5,live=false,seconds=180,infinite=false,frozen=false,tick=null,spawnTimer=null,ally=100,enemy=100;const say=t=>{const d=document.createElement('div');d.textContent=t;feed.prepend(d);while(feed.children.length>3)feed.lastChild.remove()};const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)};const paint=()=>{$('#elixir').textContent=elixir.toFixed(1);document.querySelectorAll('.card').forEach(c=>{c.disabled=!live; c.style.opacity=live&&+c.dataset.cost>elixir&&!infinite?'.55':'1'})};document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(!live)return toast('Press PLAY to start your battle');document.querySelectorAll('.card').forEach(x=>x.classList.remove('selected'));selected=c;c.classList.add('selected');$('#hint').textContent=`${c.dataset.name.toUpperCase()} SELECTED · TAP YOUR SIDE`});$('#play').onclick=()=>{if(!live){live=true;$('#play').textContent='BATTLE LIVE';$('#play').classList.add('live');say('Battle started — make your move!');$('#hint').textContent='SELECT A CARD · TAP YOUR HALF TO DEPLOY';tick=setInterval(()=>{if(!frozen&&!infinite)elixir=Math.min(10,elixir+.35);seconds--;if(seconds<=0){seconds=180;say('Overtime! Next tower takes the match.')}$('#timer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;paint()},1000);spawnTimer=setInterval(()=>{if(live&&!frozen)spawn(true)},5100);paint()}else toast('Battle is live — deploy a card!')};function spawn(enemyUnit=false,name,emoji){const el=document.createElement('div');el.className='unit'+(enemyUnit?' enemyunit':'');el.textContent=emoji||(enemyUnit?'👹':'🤺');let lane=Math.random()<.5?32:68,x=lane+(Math.random()*8-4);el.style.left=x+'%';el.style.top=(enemyUnit?17:79)+'%';el.dataset.enemy=enemyUnit?'1':'0';units.appendChild(el);if(!frozen){setTimeout(()=>{if(el.isConnected){el.style.top=(enemyUnit?40:57)+'%';setTimeout(()=>{if(el.isConnected){el.style.top=enemyUnit?'73%':'24%';setTimeout(()=>{if(el.isConnected){el.remove();const bar=enemyUnit?$('#allyHP'):$('#enemyHP');if(enemyUnit){ally=Math.max(10,ally-4);bar.style.width=ally+'%'}else{enemy=Math.max(10,enemy-5);bar.style.width=enemy+'%'}}},3600)}},3200)}},100)}}arena.addEventListener('click',e=>{if(e.target.closest('button')||!live)return;if(!selected)return toast('Choose a troop card first');const r=arena.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y<.52)return toast('Deploy on your side of the river');let cost=+selected.dataset.cost;if(elixir<cost&&!infinite)return toast('Not enough elixir yet');if(!infinite)elixir-=cost;const n=selected.dataset.name,emoji=selected.dataset.emoji;selected.classList.remove('selected');selected=null;$('#hint').textContent='SELECT A CARD · TAP YOUR HALF TO DEPLOY';if(n==='Fireball'){document.querySelectorAll('.unit.enemyunit').forEach(u=>u.remove());say('🔥 Fireball! Enemy troops scattered.')}else{spawn(false,n,emoji);if(n==='Giant')setTimeout(()=>spawn(false,'Giant','🪨'),180);say(`${n} deployed — push the lane!`)}paint()});$('#adminBtn').onclick=()=>$('#admin').classList.add('open');$('#closeAdmin').onclick=()=>$('#admin').classList.remove('open');$('#admin').onclick=e=>{if(e.target===$('#admin'))$('#admin').classList.remove('open')};document.querySelectorAll('.adminaction').forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==='elixir'){infinite=!infinite;$('#infLabel').textContent=infinite?'ON':'OFF';if(infinite)elixir=10;toast(infinite?'∞ Infinite elixir enabled':'Infinite elixir disabled')}if(a==='freeze'){frozen=!frozen;$('#freezeLabel').textContent=frozen?'ON':'OFF';toast(frozen?'❄ Opponents frozen':'Opponents unfrozen')}if(a==='giant'){live=true;if(!tick)$('#play').click();spawn(false,'Mega Knight','🦾');spawn(false,'Mega Knight','🦾');toast('Mega Knight deployed!')}if(a==='win'){live=true;enemy=0;$('#enemyHP').style.width='0%';$('#enemyCrowns').textContent='';say('👑 Victory! Three-crown takedown!');toast('👑 VICTORY — 3 CROWNS!')}if(a==='reset'){live=false;seconds=180;elixir=5;ally=enemy=100;infinite=frozen=false;clearInterval(tick);clearInterval(spawnTimer);tick=spawnTimer=null;units.innerHTML='';$('#enemyHP').style.width=$('#allyHP').style.width='100%';$('#enemyCrowns').textContent=$('#allyCrowns').textContent='♛ ♛ ♛';$('#timer').textContent='READY TO BATTLE';$('#play').textContent='PLAY';$('#play').classList.remove('live');$('#infLabel').textContent=$('#freezeLabel').textContent='OFF';say('Arena reset — ready for another round');paint();toast('Battle reset')}if(a==='elixir'||a==='freeze')paint()});document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='a')$('#admin').classList.toggle('open');if(e.key==='Escape')$('#admin').classList.remove('open')});$('#shopBtn').onclick=()=>toast('Shop opens after your first battle');$('#deckBtn').onclick=()=>toast('Your battle deck is ready below');paint()})();
+(() => {
+  const $ = s => document.querySelector(s);
+  const arena = $('#arena'), units = $('#units'), feed = $('#feed');
+  let selected=null, elixir=5, live=false, seconds=180, infinite=false, frozen=false;
+  let tick=null, spawnTimer=null, ally=100, enemy=100, enemyCrown=0, allyCrown=0;
+  const say = t => { const d=document.createElement('div'); d.textContent=t; feed.prepend(d); while(feed.children.length>3) feed.lastChild.remove(); };
+  const toast = t => { const e=$('#toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>e.classList.remove('show'),1800); };
+  const paint = () => { $('#elixir').textContent=elixir.toFixed(1); document.querySelectorAll('.card').forEach(c=>{ c.disabled=!live; c.style.opacity=live&&+c.dataset.cost>elixir&&!infinite?'0.55':'1'; }); };
+  const updateHP = (side, value) => { const bar = side==='ally'?$('#allyHP'):$('#enemyHP'); bar.style.width=Math.max(0,value)+'%'; };
+  const endBattle = won => {
+    live=false; clearInterval(tick); clearInterval(spawnTimer); tick=spawnTimer=null;
+    $('#timer').textContent=won?'VICTORY':'DEFEAT';
+    $('#play').textContent=won?'PLAY AGAIN':'REMATCH';
+    $('#play').classList.toggle('live', false);
+    if(won){ enemy=0; enemyCrown=3; $('#enemyCrowns').textContent=''; $('#allyCrowns').textContent='♛ ♛ ♛'; say('👑 Victory! Three-crown takedown!'); toast('👑 VICTORY — 3 CROWNS!'); }
+    else { ally=0; $('#enemyCrowns').textContent='♛ ♛ ♛'; $('#allyCrowns').textContent=''; say('The enemy king has fallen. Rematch?'); toast('DEFEAT — TRY AGAIN'); }
+    updateHP('ally',ally); updateHP('enemy',enemy); paint();
+  };
+  const damageTower = (side, amount) => {
+    if(!live) return;
+    if(side==='enemy'){ enemy=Math.max(0,enemy-amount); updateHP('enemy',enemy); if(enemy<=0) endBattle(true); }
+    else { ally=Math.max(0,ally-amount); updateHP('ally',ally); if(ally<=0) endBattle(false); }
+  };
+  const spawn = (enemyUnit=false, name='Goblins', emoji='👹', position=null) => {
+    if(!live && enemyUnit) return;
+    const el=document.createElement('div'); el.className='unit'+(enemyUnit?' enemyunit':''); el.textContent=emoji; el.dataset.enemy=enemyUnit?'1':'0';
+    const lane=position?.lane ?? (Math.random()<0.5?32:68); el.style.left=(lane+(Math.random()*5-2.5))+'%';
+    el.style.top=(enemyUnit?17:79)+'%'; units.appendChild(el);
+    el.dataset.paused='0';
+    const motion=[{delay:100,top:enemyUnit?54:42},{delay:1600,top:enemyUnit?67:29},{delay:3200,top:enemyUnit?78:18}];
+    el.dataset.steps=JSON.stringify(motion.map(m=>m.top));
+    motion.forEach((m,i)=>setTimeout(()=>{ if(!el.isConnected) return; if(frozen && enemyUnit){ el.dataset.paused='1'; return; } el.dataset.paused='0'; el.style.top=m.top+'%'; },m.delay+i*100));
+    setTimeout(()=>{
+      if(!el.isConnected) return;
+      if(frozen && enemyUnit){ el.remove(); return; }
+      el.remove(); damageTower(enemyUnit?'ally':'enemy',enemyUnit?4:5);
+    },6500);
+  };
+  document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+    if(!live) return toast('Press PLAY to start your battle');
+    document.querySelectorAll('.card').forEach(x=>x.classList.remove('selected')); selected=c; c.classList.add('selected');
+    $('#hint').textContent=`${c.dataset.name.toUpperCase()} SELECTED · TAP YOUR SIDE`;
+  });
+  $('#play').onclick=()=>{
+    if(live) return toast('Battle is live — deploy a card!');
+    if(enemy<=0 || ally<=0){ units.innerHTML=''; ally=enemy=100; enemyCrown=allyCrown=0; updateHP('ally',100); updateHP('enemy',100); $('#enemyCrowns').textContent=$('#allyCrowns').textContent='♛ ♛ ♛'; }
+    live=true; seconds=180; elixir=5; $('#play').textContent='BATTLE LIVE'; $('#play').classList.add('live');
+    $('#timer').textContent='03:00'; $('#hint').textContent='SELECT A CARD · TAP YOUR SIDE'; say('Battle started — make your move!');
+    tick=setInterval(()=>{ if(!live) return; seconds--; if(!frozen&&!infinite) elixir=Math.min(10,elixir+0.35); if(seconds<=0){ seconds=180; say('Overtime! Towers take damage faster.'); } $('#timer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`; paint(); },1000);
+    spawnTimer=setInterval(()=>{ if(live&&!frozen) spawn(true,['Goblin','Archer','Knight','Giant'][Math.floor(Math.random()*4)],['👺','🏹','🤺','🪨'][Math.floor(Math.random()*4)]); },5100);
+    paint();
+  };
+  arena.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button') || !live) return;
+    if(!selected) return toast('Choose a troop card first');
+    const r=arena.getBoundingClientRect(), y=(e.clientY-r.top)/r.height, x=(e.clientX-r.left)/r.width;
+    if(y<0.52) return toast('Deploy on your side of the river');
+    const cost=+selected.dataset.cost;
+    if(elixir<cost&&!infinite) return toast('Not enough elixir yet');
+    if(!infinite) elixir-=cost;
+    const n=selected.dataset.name, emoji=selected.dataset.emoji, lane=x*100;
+    selected.classList.remove('selected'); selected=null; $('#hint').textContent='SELECT A CARD · TAP YOUR SIDE';
+    if(n==='Fireball'){ document.querySelectorAll('.unit.enemyunit').forEach(u=>{ u.remove(); damageTower('enemy',12); }); say('🔥 Fireball! Enemy troops and tower take damage.'); }
+    else { spawn(false,n,emoji,{lane:Math.max(18,Math.min(82,lane))}); if(n==='Giant') setTimeout(()=>spawn(false,'Giant','🪨',{lane:lane>50?68:32}),180); say(`${n} deployed — push the lane!`); }
+    paint();
+  });
+  $('#adminBtn').onclick=()=>$('#admin').classList.add('open');
+  $('#closeAdmin').onclick=()=>$('#admin').classList.remove('open');
+  $('#admin').onclick=e=>{ if(e.target===$('#admin')) $('#admin').classList.remove('open'); };
+  document.querySelectorAll('.adminaction').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.action;
+    if(a==='elixir'){ infinite=!infinite; $('#infLabel').textContent=infinite?'ON':'OFF'; if(infinite) elixir=10; toast(infinite?'∞ Infinite elixir enabled':'Infinite elixir disabled'); }
+    if(a==='freeze'){ frozen=!frozen; $('#freezeLabel').textContent=frozen?'ON':'OFF'; document.querySelectorAll('.enemyunit').forEach(u=>u.classList.toggle('frozen',frozen)); toast(frozen?'❄ Opponents frozen':'Opponents unfrozen'); }
+    if(a==='giant'){ if(!live) $('#play').click(); $('#admin').classList.remove('open'); spawn(false,'Mega Knight','🦾',{lane:32}); spawn(false,'Mega Knight','🦾',{lane:68}); toast('Mega Knights deployed!'); }
+    if(a==='win'){ if(!live) $('#play').click(); $('#admin').classList.remove('open'); endBattle(true); }
+    if(a==='reset'){ live=false; clearInterval(tick); clearInterval(spawnTimer); tick=spawnTimer=null; seconds=180; elixir=5; ally=enemy=100; infinite=frozen=false; units.innerHTML=''; updateHP('ally',100); updateHP('enemy',100); $('#enemyCrowns').textContent=$('#allyCrowns').textContent='♛ ♛ ♛'; $('#timer').textContent='READY TO BATTLE'; $('#play').textContent='PLAY'; $('#play').classList.remove('live'); $('#infLabel').textContent=$('#freezeLabel').textContent='OFF'; say('Arena reset — ready for another round'); toast('Battle reset'); }
+    paint();
+  });
+  document.addEventListener('keydown',e=>{ if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='a') $('#admin').classList.toggle('open'); if(e.key==='Escape') $('#admin').classList.remove('open'); });
+  $('#shopBtn').onclick=()=>toast('Shop opens after your first battle'); $('#deckBtn').onclick=()=>toast('Your battle deck is ready below'); paint();
+})();
 </script></body></html>
