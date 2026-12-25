@@ -35,8 +35,16 @@ try {
     catch(error) { throw temporary(new Error(`Could not create ${name} browser page: ${error.message}`)); }
     page.setDefaultTimeout(20000);
     const pageErrors=[];
+    const failedResources=[];
     page.on('pageerror',error=>pageErrors.push(error.message));
     page.on('console',message=>{if(message.type()==='error')pageErrors.push(message.text())});
+    page.on('response',response=>{
+      const status=response.status();
+      if(status>=400){
+        const resourceUrl=response.url();
+        if(!resourceUrl.endsWith('/favicon.ico')) failedResources.push(`${status} ${resourceUrl}`);
+      }
+    });
     let response;
     try { response=await page.goto(url,{waitUntil:'load',timeout:45000}); }
     catch(error) { await page.close().catch(()=>{}); throw temporary(new Error(`Temporary navigation failure for ${url}: ${error.message}`)); }
@@ -54,6 +62,7 @@ try {
       const rendered=await page.evaluate(()=>({title:document.title,text:document.body.innerText.trim(),width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}));
       if(!rendered.title||!rendered.text.includes('ROYAL RIVALS')||rendered.width<300||rendered.height<300) throw new Error(`${name} view did not render the expected game content: ${JSON.stringify(rendered)}`);
       if(pageErrors.length) throw new Error(`${name} view reported browser errors: ${pageErrors.join('; ')}`);
+      if(failedResources.length) throw new Error(`${name} view reported failed resources: ${failedResources.join('; ')}`);
       await page.screenshot({path:join(output,`final-${name}.png`),fullPage:false,timeout:30000});
       console.log(`Captured ${name} ${width}x${height}: ${join(output,`final-${name}.png`)}`);
     } catch(error) { await page.close().catch(()=>{}); throw error; }
